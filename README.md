@@ -26,8 +26,8 @@ python -m http.server 8000
 - **Lots of moves:** crossovers, hesis, spins, step backs, fadeaways, post moves, floaters, euro steps, windmills and more.
 - **Rules:** shooting fouls, reaching fouls, charges, free throws, travels and goaltending. Set how strict they are, or turn them off.
 - **Heat check:** make three in a row and you catch fire.
-- **Street run:** take one build through six opponents, upgrading it and picking perks along the way.
-- **Tournament:** eight players, three rounds, one loss and you're out. The final is under the lights.
+- **Street run:** take one build through six opponents, then eleven challengers, upgrading it and picking perks along the way.
+- **Tournament:** eight players, three rounds, one loss and you're out. Tune your build first and pick a boost after every win. The final is under the lights.
 - **My player:** choose a name, number, hair, skin and shoes.
 - **Two players:** play a friend on one laptop, with keys you can change or with controllers.
 - **Practice:** free shooting, a live defender, or a 60-second spot challenge.
