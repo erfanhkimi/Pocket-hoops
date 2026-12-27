@@ -20,7 +20,8 @@ python -m http.server 8000
 
 ## Features
 
-- **Six builds:** Shooter, Slasher, Stopper, Handler, Big and All-round, each with its own ratings.
+- **Twelve builds:** Shooter, Slasher, Stopper, Handler, Big, All-round, Stretch big, 3 and D, Post scorer, High flyer, Mid-ranger and Pickpocket.
+- **Seventeen opponents:** each with their own look, ratings and habits, from Slim, who only shoots, to Dozer, who only backs you down.
 - **Timed shooting:** let go in the green. How closely you are guarded matters too, and a ring at the ball handler's feet shows it.
 - **Lots of moves:** crossovers, hesis, spins, step backs, fadeaways, post moves, floaters, euro steps, windmills and more.
 - **Rules:** shooting fouls, reaching fouls, charges, free throws, travels and goaltending. Set how strict they are, or turn them off.
