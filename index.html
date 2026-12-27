@@ -524,15 +524,22 @@ function ai(dt){
   if(!holder)return aiChase(p);
   if(holder===p){
     const d=dHoop(p);think-=dt;
+    if(p.st==='fake'){p.in={x:0,z:0,run:false};return}
+    // how you guard decides: want = how keen on threes this player is
+    const want=clamp((p.b.three-.36)*1.75*p.hab.three,.03,.95),wide=beyond(p.x,p.z)&&d<8.4,gap=dist(p,o),shoot=()=>{p.rel=GREEN+gauss()*(wide?L.err*.9+.2*(1.35-p.b.three):L.err);startShot(p)},drive=()=>{plan={x:0,z:.4,run:true,side:p.x>o.x?1:-1,reck:rnd()<L.reck}};
+    if(p.hes&&!p.st){p.hes=false;if(o.y>.1||o.stun>0){if(wide&&rnd()<want*.5){shoot();return}drive();think=.8}else think=Math.min(think,.15)} // after a pump fake: did you jump?
     if(p.post){p.postT-=dt;go(p,0,.3,false);
       if(p.postT<=0||d<1.9||clock<1.5){const w=rnd(),e=d||1,a=w<.42?[-p.x/e,-p.z/e]:w<.72?[p.z/e*(rnd()<.5?-1:1),0]:[0,0];p.in={x:a[0],z:a[1],run:false};p.rel=GREEN+gauss()*L.err;startShot(p);if(!p.st)p.post=false}
       return}
     if(clear===1){const l=d||1;go(p,p.x/l*7.8,Math.max(1,p.z)/l*7.8,true);return}
     if(d<2.7&&hyp(p.vx,p.vz)>1.6||clock<1.2){p.rel=GREEN+gauss()*L.err;startShot(p);if(p.st)return}
-    if(think<=0){think=rnd(.35,.8);if(postZone(p)&&rnd()<(p.hab.post??(p.b===BUILDS.big?.6:clamp((pow(p)-pow(o))*.8,.04,.4)))){p.post=true;p.postT=rnd(.8,1.7);return}const c=contest(p,o),r=rnd(),good=d<ARC?p.b.mid:d<8.3?p.b.three:0;
-      if(c<.38&&r<good*(beyond(p.x,p.z)?.6*p.hab.three:.75)){p.rel=GREEN+gauss()*L.err;startShot(p);return}
-      if(dist(p,o)<1.9&&r<p.hab.cross){const w=[[-1,-.5],[1,-.5],[0,-1],[0,1],[0,0]][rnd(5)|0];p.in.x=w[0];p.in.z=w[1];p.in.run=rnd()<.5;cross(p);plan={x:0,z:.4,run:true,side:p.x>o.x?1:-1,reck:rnd()<L.reck};think=p.mv==='back'?.28:.7;return}
-      if(r<p.hab.drive||clock<5)plan={x:0,z:.4,run:true,side:p.x>o.x?1:-1,reck:rnd()<L.reck};else{const a=rnd(-1,1),q=rnd()<p.b.three*p.hab.three?7.2:4.6;plan={x:Math.sin(a)*q,z:Math.cos(a)*q,run:false}}}
+    if(think<=0){think=rnd(.35,.8);if(postZone(p)&&rnd()<(p.hab.post??(p.b===BUILDS.big?.6:clamp((pow(p)-pow(o))*.8,.04,.4)))){p.post=true;p.postT=rnd(.8,1.7);return}const c=contest(p,o),r=rnd(),off=gap>2.3||o.y>.1||o.stun>0;
+      if(wide?rnd()<(c<.2?want:c<.42?want*.12:0):d<ARC&&c<.38&&r<p.b.mid*.75){shoot();return}
+      if(d>3.4&&d<8.4&&gap<2&&c>.2&&T-(p.fkT||-9)>7&&rnd()<clamp(.03+.045*L.j,0,.12)*(wide?.4+want:1)){p.fkT=T;p.hes=true;p.rel=.2;startShot(p);return}
+      if(gap<1.9&&r<p.hab.cross){const back=d>5&&rnd()<want*.45,w=back?[p.x/d,p.z/d]:[[-1,-.5],[1,-.5],[0,-1],[0,1],[0,0]][rnd(5)|0];p.in.x=w[0];p.in.z=w[1];p.in.run=rnd()<.5;cross(p);drive();if(p.mv==='back'&&want>.3)plan={x:p.x,z:p.z,run:false};think=p.mv==='back'?.28:.7;return}
+      if(off&&!wide&&d>3&&clock>5&&rnd()<want*.55){const a=clamp(Math.atan2(p.x,p.z)+rnd(-.5,.5),-1,1);plan={x:Math.sin(a)*7.3,z:Math.cos(a)*7.3,run:false}} // left alone inside: step out for three
+      else if(off&&wide&&clock>5&&rnd()<want*.6)think=.25; // left alone outside: stay there and look again
+      else if(r<p.hab.drive+(wide&&gap<1.2?.15:0)||clock<5)drive();else{const a=rnd(-1,1),q=rnd()<want?7.3:4.6;plan={x:Math.sin(a)*q,z:Math.cos(a)*q,run:false}}}
     let x=plan.x,z=plan.z;if(plan.side&&!plan.reck&&o.z<p.z&&dist(p,o)<1.6&&o.stun<=0)x=p.x+plan.side*2.2;let run=plan.run;
     if(run&&!plan.reck&&o.set>.15&&dist(p,o)<2.2&&dHoop(o)<d){x=p.x+(plan.side||1)*2.2;run=false} // steer round a set defender
     go(p,x,z,run);return}
