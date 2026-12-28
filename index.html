@@ -543,7 +543,7 @@ function ringView(dt){
   P.forEach((p,i)=>{const g=rings[i],m=g.children[1].material,show=mode!=='menu'&&mode!=='over';g.visible=show;if(!show)return;
     if(holder===p&&mode==='play'&&!set.rings&&!ft){const c=guarded(p);p.tone=c<.15?1:c<.45?2:c<.7?3:4}else if(p.st!=='follow')p.tone=0; // the colour stays through the follow-through
     m.color.lerp(TONES[p.tone],1-Math.exp(-14*dt));m.opacity=p.tone?1:human(p)?.85:.35;g.children[0].material.opacity=p.tone?.6:.25;
-    g.position.set(p.x,.012,p.z);g.scale.setScalar((p.tone?1.12:1)*(p.tone===4&&!calm?1+Math.sin(T*14)*.05:1))});
+    g.position.set(p.x+(p.sx||0),.012,p.z+(p.sz||0));g.scale.setScalar((p.tone?1.12:1)*(p.tone===4&&!calm?1+Math.sin(T*14)*.05:1))});
 }
 function landing(){let t=0;if(B.y>2.2)t=(B.vy+Math.sqrt(Math.max(0,B.vy**2+19.6*(B.y-2.1))))/9.8;return{x:clamp(B.x+B.vx*t,-7.3,7.3),z:clamp(B.z+B.vz*t,-1.3,12.2)}}
 function offRim(){if(B.hit)return;B.hit=true;B.free=0;const m=LEVELS[level].miss;B.ex=rnd(-m,m);B.ez=rnd(-m,m)}
@@ -553,7 +553,7 @@ function greenW(p){const deep=has(p,'deep'),far=Math.max(0,dHoop(p)-(deep?10.5:8
 function check(p){ // restart with p on the ball at the top
   stopReplay();tapeN=0;
   mode='check';wait=1;pend=ftNext=ft=null;holder=p;last=p.id;clear=null;clock=CLOCK;B.shot=null;B.hit=false;think=.6;plan={x:0,z:7.6,run:false};
-  for(const q of P){Object.assign(q,{vx:0,vz:0,vy:0,y:0,st:'',t:0,stun:0,cool:0,fall:0,set:0,fld:false,ln:null,post:false,pw:0,turn:false,auto:false,next:false,yaw:PI,sta:Math.min(1,q.sta+.5)})}
+  for(const q of P){Object.assign(q,{vx:0,vz:0,vy:0,y:0,st:'',t:0,stun:0,cool:0,fall:0,set:0,fld:false,ln:null,post:false,pw:0,turn:false,auto:false,next:false,cel:'',cw:0,sx:0,sz:0,yaw:PI,sta:Math.min(1,q.sta+.5)})}
   p.x=0;p.z=8.1;const o=other(p);o.x=0;o.z=6.3;o.yaw=0;lagx=0;lagz=6.3;labels();
 }
 function lineUp(f){ // one free throw worth f.pts
@@ -647,7 +647,7 @@ function release(p){
 function cool(p){if(p===you)pstreak=0;if(p.fire)hiss(900,.5,.12);p.heat=0;p.fire=false}
 const missed=()=>{if(B.shot&&!B.shot.free)cool(B.shot.by);B.shot=null};
 function warm(p){p.heat++;if(p.heat===2)$('toast').textContent+=', heating up';if(p.heat>=3&&!p.fire){p.fire=true;hype=1;$('toast').textContent+=p===you&&!duo?', you’re on fire!':', on fire!';$('toast').style.color='#ff9a3c';toastT=1.6;hiss(500,.8,.3)}}
-function block(o,p){cool(p);voice('hey',o);crowdYell('ooh');hiss(1400,.06,.4);o.s.blk++;p.s.fga++;const a=rnd(-1,1);duo?tell(o,'Blocked it!'):say(o===you?'Blocked it!':'Blocked!');loose(-p.x*.2+a*2.4,2.2,2.6+rnd(1));p.stun=.55;hype=.7;beep(130,.12,.2,'triangle')}
+function block(o,p){o.bkT=T;cool(p);voice('hey',o);crowdYell('ooh');hiss(1400,.06,.4);o.s.blk++;p.s.fga++;const a=rnd(-1,1);duo?tell(o,'Blocked it!'):say(o===you?'Blocked it!':'Blocked!');loose(-p.x*.2+a*2.4,2.2,2.6+rnd(1));p.stun=.55;hype=.7;beep(130,.12,.2,'triangle')}
 function finish(p){
   const o=other(p),F=FIN[p.fk],acro=has(p,'acro')&&'euro reverse floater windmill back'.includes(p.fk),c=clamp(contest(p,o)*F.c*(F.d&&has(p,'poster')?.5:1)*(acro?.5:1),0,1),far=p.fk==='floater'||p.fk==='hook';if(p.fk==='back')p.yaw+=PI;
   if(!p.fld&&o.y>.2&&dist(p,o)<1.5&&c>.45&&rnd()<(p.dunk?.05:.15)+.38*o.b.def-.2*p.b.fin+(has(o,'rim')?.22:0)){block(o,p);p.st='follow';p.t=0;return}
@@ -669,7 +669,7 @@ function cross(p){ // the stick picks the move: none, to the hoop, away from it,
   const again=p.mv===kind&&T-(p.mvT||-9)<4;p.mv=kind;p.mvT=T;p.st='cross';p.t=0;p.cool=.55;if(kind!=='inout'&&kind!=='back'&&kind!=='hesi')p.hand*=-1;p.sta=Math.max(0,p.sta-m.c);squeak();voice('hup',p,.35);
   if(human(p)&&toastT<=0)say(m.n,.7);
   if(kind==='hesi'&&!human(o)&&!o.y&&o.stun<=0&&dist(p,o)<2.5&&rnd()<LEVELS[level].bite*(again?.25:.55)){setTimeout(()=>{if(holder===p)jump(o)},110);return} // it looked like a jumper
-  if(dist(p,o)<2.3&&o.stun<=0&&!o.y){const k=(.3+.4*p.b.hnd)*m.k*(again?.5:1)*(p.sta>.15?1:.4)*(1.25-.6*o.b.def)*(has(p,'ankle')?1.6:1),r=rnd();if(r<k*.2){o.stun=1.15;o.fall=1;duo?tell(p,'Broke those ankles!'):say(p===you?'Broke his ankles!':'He dropped you!');hype=.8;voice('hurt',o);crowdYell('ooh',1.4)}else if(r<k)o.stun=.42}
+  if(dist(p,o)<2.3&&o.stun<=0&&!o.y){const k=(.3+.4*p.b.hnd)*m.k*(again?.5:1)*(p.sta>.15?1:.4)*(1.25-.6*o.b.def)*(has(p,'ankle')?1.6:1),r=rnd();if(r<k*.2){o.stun=1.15;o.fall=1;duo?tell(p,'Broke those ankles!'):say(p===you?'Broke their ankles!':'He dropped you!');hype=.8;voice('hurt',o);crowdYell('ooh',1.4)}else if(r<k)o.stun=.42}
 }
 function charge(p,o){ // offensive foul: ran into a defender whose feet were set
   voice('hurt',o);p.s.foul++;tell(p,'Offensive foul, charge','#ffd166',1.8);beep(2300,.35,.12,'square');p.st='';p.vx=p.vz=0;loose(0,1,0);B.hit=false;o.stun=1.3;o.fall=1;hype=.6;mode='dead';wait=1.8;nextBall=o.id;
@@ -689,7 +689,7 @@ function scored(touched){
   if(!s?.free)warm(p);
   if(!s?.dunk&&(pend||p.fire||pts===3&&!s?.free)){voice('yeah',p);crowdYell(human(p)||p.fire?'yeah':'aww')}
   if(prac){holder=null;pend=null;ptop=Math.max(ptop,++pstreak);if(s?.spot){const g=pts+(s.perfect?1:0);pscore+=g;$('toast').textContent='+'+g+(s.perfect?', perfect':'')}return}
-  mode='dead';wait=1.5;nextBall=1-p.id;holder=null;if(s?.dunk)cueReplay(p,s);
+  mode='dead';wait=1.5;nextBall=1-p.id;holder=null;if(s?.dunk){if(bigDunk(p,s)){p.cel=['flex','roar','point'][p.s.fgm%3];if(p.cel==='point'&&dist(p,other(p))>3)p.cel='flex'}cueReplay(p,s)}
   if(pend){ftNext={p:pend.p,pts:1};pend=null;tell(p,'+'+pts+', and one!'+(p.fire?' On fire!':''),p.fire?'#ff9a3c':'#4fd06b',1.5)}
 }
 
@@ -814,6 +814,27 @@ function step(dt){
 }
 
 /* ---------- animation ---------- */
+// after a big dunk: flex, roar or point at the defender from landing until the next check. Looks only
+const bigDunk=(p,s)=>s.c>.35&&dist(p,other(p))<2.2||p.s.pts>=WIN||p.fire||'tomahawk windmill back'.includes(s.k);
+function celebrate(p,t,dt){
+  const o=other(p),on=mode==='dead'&&p.cel&&!p.y&&p.st!=='hang',b=calm?0:Math.sin(T*9);
+  if(on){const K={flex:{lean:-.08,look:-.12,La:1.5,Lo:1.35,Le:1.95+b*.1,Ra:1.5,Ro:1.35,Re:1.95+b*.1,la:.12,ra:.12,lk:.25,rk:.25,o:.24},roar:{lean:-.16,look:-.3,La:2.75+b*.12,Lo:.62,Le:.3,Ra:2.75-b*.12,Ro:.62,Re:.3,la:.2,ra:.2,lk:.4,rk:.4,o:.27},point:{lean:.12,look:.1+b*.07,La:.1,Lo:.55,Le:1.5,Ra:1.35+b*.05,Ro:.02,Re:.08,la:.25,ra:-.1,lk:.2,rk:.15,o:.12}}[p.cel];
+    p.ct=p.cel==='point'?Math.atan2(o.x-p.x,o.z-p.z):clamp(p.x*-.15,-.4,.4);Object.assign(t,{tw:0,hy:0,roll:0,Rh:0,Lh:0,toe:0,Ri:0},K);if(p.cw<.85&&!calm)Object.assign(t,{la:Math.sin(p.cw*9)*.5,ra:-Math.sin(p.cw*9)*.5})} // turned to the camera, or to the defender
+  else if(mode==='dead'&&o.cel&&!o.y&&!p.y&&!p.st&&!p.fall)Object.assign(t,{lean:.24,look:.4}); // the one who got dunked on looks at the floor
+  if(mode==='dead'&&!p.y&&!o.y&&(on||o.cel&&!p.st)){const d=dist(p,o)||1,g=Math.max(0,1.7-d)*(on?.65:.35),k=1-Math.exp(-8*dt);p.sx+=((p.x-o.x)/d*g-p.sx)*k;p.sz+=((p.z-o.z)/d*g-p.sz)*k} // step apart, so the arms have room
+  p.cw=(p.cw||0)+((on?1:0)-(p.cw||0))*(1-Math.exp(-(on?11:20)*dt));return on;
+}
+// an airborne defender goes for the ball with the nearer arm: t gets the arm angles, p.sx and p.sz a small stretch of the drawn body. Looks only, it never decides a block
+function swat(p,o,t,dt){
+  if(mode==='dead'&&(p.cel||o.cel)&&!p.y&&!o.y){p.sx=p.sx||0;p.sz=p.sz||0;return false}
+  const r=p.rig,hit=T-(p.bkT??-9)<.16,on=hit||p.y>0&&!p.st&&holder===o&&(o.st==='shot'||o.st==='fin')&&dist(p,o)<1.6;let gx=0,gz=0;
+  if(on){r.root.updateMatrixWorld(true);v3.set(B.x,B.y,B.z);r.chest.worldToLocal(v3);if(!p.arm)p.arm=v3.x>0?'L':'R';
+    const a=p.arm,b=a==='L'?'R':'L',g=a==='L'?1:-1;v3.sub(r[a].a.position);const l=v3.length()||1,n=.67,bend=2*Math.acos(clamp((l-.08)/n,.35,1)),k=p.b.h;let up=Math.atan2(v3.z,-v3.y);if(up<-1)up+=PI*2;
+    if(l<1.9){Object.assign(t,{[a+'a']:up-bend/2,[a+'o']:g*Math.asin(clamp(v3.x/l,-1,1)),[a+'e']:bend,[b+'a']:1.5,[b+'o']:.75,[b+'e']:.5,lean:.16});
+      const dx=B.x-p.x,dz=B.z-p.z,d=hyp(dx,dz)||1,q=hit?hyp(p.sx||0,p.sz||0):clamp((l-n)*k+hyp(p.sx||0,p.sz||0),0,clamp(dist(p,o)-.45,0,.45));gx=dx/d*q;gz=dz/d*q}
+  }else if(!p.y)p.arm='';
+  const k=1-Math.exp(-(on?18:9)*dt);p.sx=(p.sx||0)+(gx-(p.sx||0))*k;p.sz=(p.sz||0)+(gz-(p.sz||0))*k;return on;
+}
 function animate(p,dt){
   const r=p.rig,o=other(p),has=holder===p,sp=hyp(p.vx,p.vz),fwd=(p.vx*Math.sin(p.yaw)+p.vz*Math.cos(p.yaw))>=-.3?1:-1,A=clamp(sp/5.5,0,1);
   p.ph+=dt*(3+sp*2.1)*fwd*(sp>.25?1:0);{const n=Math.floor(p.ph/PI);if(n!==p.foot){p.foot=n;if(sp>1.4&&!p.y&&mode!=='menu'&&p.x<50)step1(p)}}const s=Math.sin(p.ph),c=Math.cos(p.ph),kn=x=>.3+1.15*A*Math.max(0,x);
@@ -843,10 +864,11 @@ function animate(p,dt){
   if(p.y>.05)t.toe=.45;
   if(p.stun>0&&!p.fall)t.lean=.45;
   if(mode==='over'||mode==='menu')t={lean:0,tw:0,look:0,La:.12,Lo:.16,Le:.25,Ra:.1,Ro:.16,Re:.25,la:.02,ra:.1,lk:.03,rk:.24,o:.11,roll:.04+(calm?0:Math.sin(T*1.7+p.id)*.012)};if(mode==='menu'&&p===you)Object.assign(t,{Ro:.5,Re:1.35,Ri:.35});if(hoist&&p===you)Object.assign(t,{La:-2.75,Ra:-2.75,Lo:.02,Ro:.02,Le:.35,Re:.35,Ri:0,look:-.2}); // ball on the hip, or both hands up with the cup
+  if(swat(p,o,t,dt))rate=26;if(celebrate(p,t,dt))rate=13;
   if(p.st!=='fin'&&!hoist&&r.q.Ra<-2)r.q.Ra+=PI*2; // finish the windmill circle
   pose(r,t,dt,rate);
   p.f=(p.f||0)+((p.fall?1:0)-(p.f||0))*(1-Math.exp(-9*dt));
-  r.root.position.set(p.x,p.y+p.f*.18,p.z);r.root.rotation.set(0,p.yaw+(p.st==='fin'&&p.fk==='back'?PI*clamp(p.t/p.dur/.8,0,1):0)+(p.st==='cross'&&p.mv==='spin'?-p.dir*PI*2*clamp(p.t/MOVES.spin.t,0,1):0),0);r.root.scale.setScalar(p.b.h);widen(r,clamp(1+(p.b.h-1)*1.8,.88,1.2));const L=p.ln&&(p.st==='shot'||p.st==='follow')?1:gather?.6:0;p.tl+=(L-p.tl)*(1-Math.exp(-10*dt));if(L){const lx=p.ln?p.ln.x:p.lx,lz=p.ln?p.ln.z:p.lz;p.tf=lx*Math.sin(p.yaw)+lz*Math.cos(p.yaw);p.ts=lx*Math.cos(p.yaw)-lz*Math.sin(p.yaw)}
+  r.root.position.set(p.x+p.sx,p.y+p.f*.18,p.z+p.sz);r.root.rotation.set(0,(p.cw>.01?turnTo(p.yaw,p.ct,p.cw):p.yaw)+(p.st==='fin'&&p.fk==='back'?PI*clamp(p.t/p.dur/.8,0,1):0)+(p.st==='cross'&&p.mv==='spin'?-p.dir*PI*2*clamp(p.t/MOVES.spin.t,0,1):0),0);r.root.scale.setScalar(p.b.h);widen(r,clamp(1+(p.b.h-1)*1.8,.88,1.2));const L=p.ln&&(p.st==='shot'||p.st==='follow')?1:gather?.6:0;p.tl+=(L-p.tl)*(1-Math.exp(-10*dt));if(L){const lx=p.ln?p.ln.x:p.lx,lz=p.ln?p.ln.z:p.lz;p.tf=lx*Math.sin(p.yaw)+lz*Math.cos(p.yaw);p.ts=lx*Math.cos(p.yaw)-lz*Math.sin(p.yaw)}
   r.hips.rotation.x=-1.35*p.f+(p.tf||0)*p.tl*.34;r.hips.rotation.z=-(p.ts||0)*p.tl*.3;if(p.f>.02)r.hips.position.y*=1-.85*p.f;
 }
 function ballView(dt){
@@ -923,7 +945,7 @@ function replaySpot(c,w,far){ // where camera c is, w = how far through the repl
   return v3.set(clamp(x,-7.5,7.5),y,clamp(z,-.9,9));
 }
 function playReplay(dt){
-  const r=rp,near=r.u>r.slam-.42&&r.u<r.slam+.16;$('replay').hidden=false;r.age+=dt;r.u+=dt*(near?.27:r.u<r.slam?.75:.6);if(r.u>=r.to){stopReplay();wait=Math.min(wait,.3);return false}
+  const r=rp,near=r.u>r.slam-.42&&r.u<r.slam+.16;$('replay').hidden=false;r.age+=dt;r.u+=dt*(near?.27:r.u<r.slam?.75:.6);if(r.u>=r.to){stopReplay();wait=Math.min(wait,r.p.cel?.75:.3);return false}
   net3(showTape(r.u));ballM.rotation.x+=dt*2;
   if(!r.hit&&r.u>=r.slam){r.hit=true;beep(70,.5,.3,'triangle');rattle();crowdYell('ooh');hype=1}
   const W=innerWidth,H=innerHeight,asp=W/H,port=asp<.9,q=NODES[r.p.id][0].position,w=calm?.5:clamp((r.u-r.from)/(r.to-r.from),0,1),far=port?1.25:1;
